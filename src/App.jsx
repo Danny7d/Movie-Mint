@@ -12,10 +12,10 @@ import FavMovies from "./components/FavMovies";
 import Register from "./components/Register";
 import Login from "./components/Login";
 import CheckEmail from "./components/CheckEmail";
-import AdvancedSearch from "./components/AdvancedSearch";
-import GenreBrowse from "./components/GenreBrowse";
+import Profile from "./components/Profile";
+import Genres from "./components/Genres";
+import Search from "./components/Search";
 import WatchlistPage from "./components/WatchlistPage";
-import ProfilePage from "./components/ProfilePage";
 import Recommendations from "./components/Recommendations";
 import "./App.css";
 
@@ -110,11 +110,10 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/movie/:id" element={<MovieDetails />} />
             <Route path="/favs" element={<FavMovies />} />
-            <Route path="/search" element={<AdvancedSearch />} />
-            <Route path="/genres" element={<GenreBrowse />} />
-            <Route path="/genres/:genreId" element={<GenreBrowse />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/genres" element={<Genres />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/Register" element={<Register />} />
             <Route path="/Login" element={<Login />} />
             <Route path="/check-email" element={<CheckEmail />} />

@@ -138,7 +138,9 @@ function AuthButtons() {
         <button
           onClick={toggleTheme}
           className="p-2 rounded-lg bg-gray-800/50 hover:bg-gray-700 text-yellow-400 transition-all duration-300 border border-gray-700"
-          title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          title={
+            theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
+          }
         >
           {theme === "dark" ? <FaSun /> : <FaMoon />}
         </button>

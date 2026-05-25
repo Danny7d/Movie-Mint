@@ -1,7 +1,18 @@
 import { useState } from "react";
 import {
-  FaHeart, FaCalendar, FaFilm, FaUser, FaBookmark, FaEye,
-  FaChevronDown, FaChevronUp, FaEdit, FaCheck, FaTimes, FaStar, FaSearch,
+  FaHeart,
+  FaCalendar,
+  FaFilm,
+  FaUser,
+  FaBookmark,
+  FaEye,
+  FaChevronDown,
+  FaChevronUp,
+  FaEdit,
+  FaCheck,
+  FaTimes,
+  FaStar,
+  FaSearch,
 } from "react-icons/fa";
 import { UserAuth } from "../context/AuthContext";
 import { useFavorites } from "../context/FavoritesContext";
@@ -19,6 +30,7 @@ function UserProfile() {
   const [newUsername, setNewUsername] = useState("");
   const [usernameError, setUsernameError] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   if (!session || !isLoggedIn) {
     return null;
@@ -65,7 +77,10 @@ function UserProfile() {
         // Also update user_profiles table
         await supabase
           .from("user_profiles")
-          .update({ username: newUsername, updated_at: new Date().toISOString() })
+          .update({
+            username: newUsername,
+            updated_at: new Date().toISOString(),
+          })
           .eq("user_id", user.id);
 
         setIsEditingUsername(false);
@@ -81,8 +96,13 @@ function UserProfile() {
   };
 
   const handleSignOut = () => {
+    setShowLogoutDialog(true);
+  };
+
+  const confirmSignOut = () => {
     signOut();
     setIsExpanded(false);
+    setShowLogoutDialog(false);
   };
 
   return (
@@ -195,7 +215,9 @@ function UserProfile() {
               to="/profile"
               onClick={() => setIsExpanded(false)}
               className="favorites-link"
-              style={{ background: "linear-gradient(135deg, #7c3aed, #6d28d9)" }}
+              style={{
+                background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
+              }}
             >
               <FaUser className="favorites-icon" />
               My Profile
@@ -212,7 +234,9 @@ function UserProfile() {
               to="/watchlist"
               onClick={() => setIsExpanded(false)}
               className="favorites-link"
-              style={{ background: "linear-gradient(135deg, #2563eb, #3b82f6)" }}
+              style={{
+                background: "linear-gradient(135deg, #2563eb, #3b82f6)",
+              }}
             >
               <FaBookmark className="favorites-icon" />
               My Watchlist
@@ -221,7 +245,9 @@ function UserProfile() {
               to="/genres"
               onClick={() => setIsExpanded(false)}
               className="favorites-link"
-              style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+              style={{
+                background: "linear-gradient(135deg, #059669, #10b981)",
+              }}
             >
               <FaFilm className="favorites-icon" />
               Browse Genres
@@ -230,7 +256,9 @@ function UserProfile() {
               to="/search"
               onClick={() => setIsExpanded(false)}
               className="favorites-link"
-              style={{ background: "linear-gradient(135deg, #d97706, #f59e0b)" }}
+              style={{
+                background: "linear-gradient(135deg, #d97706, #f59e0b)",
+              }}
             >
               <FaSearch className="favorites-icon" />
               Advanced Search
@@ -238,6 +266,34 @@ function UserProfile() {
             <button onClick={handleSignOut} className="logout-button">
               Sign Out
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Dialog */}
+      {showLogoutDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[120]">
+          <div className="bg-gray-800 rounded-lg p-6 max-w-sm w-full mx-4 border border-gray-700 text-left">
+            <h3 className="text-white text-lg font-semibold mb-4">
+              Confirm Logout
+            </h3>
+            <p className="text-gray-300 mb-6 text-sm">
+              Are you sure you want to logout?
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowLogoutDialog(false)}
+                className="px-4 py-2 text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors duration-200 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmSignOut}
+                className="px-4 py-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors duration-200 text-sm font-medium"
+              >
+                Logout
+              </button>
+            </div>
           </div>
         </div>
       )}

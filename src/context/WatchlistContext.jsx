@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { supabase } from "../supabaseClient";
 
 const WatchlistContext = createContext();
@@ -8,14 +14,56 @@ export function WatchlistProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const loadLocalWatchlist = useCallback(() => {
+    try {
+      const local = JSON.parse(localStorage.getItem("watchlist")) || [];
+      setWatchlist(local);
+    } catch (e) {
+      setWatchlist([]);
+    }
+    setLoading(false);
+  }, []);
+
+  const loadOnlineWatchlist = useCallback(async () => {
+    if (!session?.user?.id) {
+      console.error("No session found, loading local watchlist");
+      loadLocalWatchlist();
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("watchlist")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .order("added_at", { ascending: false });
+
+      if (error) {
+        console.error("Error loading online watchlist:", error);
+        loadLocalWatchlist();
+        return;
+      }
+
+      setWatchlist(data || []);
+    } catch (e) {
+      console.error("Error loading online watchlist:", e);
+      loadLocalWatchlist();
+    }
+    setLoading(false);
+  }, [session]);
+
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       setSession(session);
     };
     getSession();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
@@ -28,142 +76,134 @@ export function WatchlistProvider({ children }) {
     } else if (session) {
       loadOnlineWatchlist();
     }
-  }, [session]);
+  }, [session, loadLocalWatchlist, loadOnlineWatchlist]);
 
-  const loadLocalWatchlist = () => {
-    try {
-      const local = JSON.parse(localStorage.getItem("watchlist")) || [];
-      setWatchlist(local);
-    } catch (e) {
-      setWatchlist([]);
-    }
-    setLoading(false);
-  };
+  const addToWatchlist = useCallback(
+    async (movie) => {
+      const item = {
+        movie_id: movie.id.toString(),
+        movie_data: movie,
+        watched: false,
+        watched_at: null,
+        added_at: new Date().toISOString(),
+      };
 
-  const loadOnlineWatchlist = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("watchlist")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .order("added_at", { ascending: false });
+      if (session) {
+        try {
+          const { data, error } = await supabase
+            .from("watchlist")
+            .insert({ ...item, user_id: session.user.id })
+            .select()
+            .single();
 
-      if (error) {
-        loadLocalWatchlist();
-        return;
-      }
-
-      setWatchlist(data || []);
-    } catch (e) {
-      loadLocalWatchlist();
-    }
-    setLoading(false);
-  };
-
-  const addToWatchlist = async (movie) => {
-    const item = {
-      movie_id: movie.id.toString(),
-      movie_data: movie,
-      watched: false,
-      watched_at: null,
-      added_at: new Date().toISOString(),
-    };
-
-    if (session) {
-      try {
-        const { data, error } = await supabase
-          .from("watchlist")
-          .insert({ ...item, user_id: session.user.id })
-          .select()
-          .single();
-
-        if (!error && data) {
-          setWatchlist((prev) => [data, ...prev]);
+          if (!error && data) {
+            setWatchlist((prev) => [data, ...prev]);
+          }
+        } catch (e) {
+          console.error("Error adding to watchlist:", e);
         }
-      } catch (e) {
-        console.error("Error adding to watchlist:", e);
+      } else {
+        const newList = [item, ...watchlist];
+        setWatchlist(newList);
+        localStorage.setItem("watchlist", JSON.stringify(newList));
       }
-    } else {
-      const newList = [item, ...watchlist];
-      setWatchlist(newList);
-      localStorage.setItem("watchlist", JSON.stringify(newList));
-    }
-  };
+    },
+    [session, watchlist],
+  );
 
-  const removeFromWatchlist = async (movieId) => {
-    if (session) {
-      try {
-        await supabase
-          .from("watchlist")
-          .delete()
-          .eq("user_id", session.user.id)
-          .eq("movie_id", movieId.toString());
-      } catch (e) {
-        console.error("Error removing from watchlist:", e);
+  const removeFromWatchlist = useCallback(
+    async (movieId) => {
+      if (session) {
+        try {
+          await supabase
+            .from("watchlist")
+            .delete()
+            .eq("user_id", session.user.id)
+            .eq("movie_id", movieId.toString());
+        } catch (e) {
+          console.error("Error removing from watchlist:", e);
+        }
+      } else {
+        localStorage.setItem(
+          "watchlist",
+          JSON.stringify(
+            watchlist.filter((w) => w.movie_id !== movieId.toString()),
+          ),
+        );
       }
-    } else {
-      localStorage.setItem(
-        "watchlist",
-        JSON.stringify(watchlist.filter((w) => w.movie_id !== movieId.toString()))
+      setWatchlist((prev) =>
+        prev.filter((w) => w.movie_id !== movieId.toString()),
       );
-    }
-    setWatchlist((prev) => prev.filter((w) => w.movie_id !== movieId.toString()));
-  };
+    },
+    [session, watchlist],
+  );
 
-  const markAsWatched = async (movieId) => {
-    const now = new Date().toISOString();
+  const markAsWatched = useCallback(
+    async (movieId) => {
+      const now = new Date().toISOString();
 
-    if (session) {
-      try {
-        await supabase
-          .from("watchlist")
-          .update({ watched: true, watched_at: now })
-          .eq("user_id", session.user.id)
-          .eq("movie_id", movieId.toString());
-      } catch (e) {
-        console.error("Error marking as watched:", e);
+      if (session) {
+        try {
+          await supabase
+            .from("watchlist")
+            .update({ watched: true, watched_at: now })
+            .eq("user_id", session.user.id)
+            .eq("movie_id", movieId.toString());
+        } catch (e) {
+          console.error("Error marking as watched:", e);
+        }
       }
-    }
 
-    setWatchlist((prev) =>
-      prev.map((w) =>
-        w.movie_id === movieId.toString()
-          ? { ...w, watched: true, watched_at: now }
-          : w
-      )
-    );
-  };
+      setWatchlist((prev) =>
+        prev.map((w) =>
+          w.movie_id === movieId.toString()
+            ? { ...w, watched: true, watched_at: now }
+            : w,
+        ),
+      );
+    },
+    [session, watchlist],
+  );
 
-  const unmarkAsWatched = async (movieId) => {
-    if (session) {
-      try {
-        await supabase
-          .from("watchlist")
-          .update({ watched: false, watched_at: null })
-          .eq("user_id", session.user.id)
-          .eq("movie_id", movieId.toString());
-      } catch (e) {
-        console.error("Error unmarking watched:", e);
+  const unmarkAsWatched = useCallback(
+    async (movieId) => {
+      if (session) {
+        try {
+          await supabase
+            .from("watchlist")
+            .update({ watched: false, watched_at: null })
+            .eq("user_id", session.user.id)
+            .eq("movie_id", movieId.toString());
+        } catch (e) {
+          console.error("Error unmarking watched:", e);
+        }
       }
-    }
 
-    setWatchlist((prev) =>
-      prev.map((w) =>
-        w.movie_id === movieId.toString()
-          ? { ...w, watched: false, watched_at: null }
-          : w
-      )
-    );
-  };
+      setWatchlist((prev) =>
+        prev.map((w) =>
+          w.movie_id === movieId.toString()
+            ? { ...w, watched: false, watched_at: null }
+            : w,
+        ),
+      );
+    },
+    [session, watchlist],
+  );
 
-  const isInWatchlist = (movieId) => {
-    return watchlist.some((w) => w.movie_id === movieId?.toString());
-  };
+  const isInWatchlist = useCallback(
+    (movieId) => {
+      return watchlist.some((w) => w.movie_id === movieId?.toString());
+    },
+    [watchlist],
+  );
 
-  const isWatched = (movieId) => {
-    const item = watchlist.find((w) => w.movie_id === movieId?.toString());
-    return item?.watched || false;
-  };
+  const isWatched = useCallback(
+    (movieId) => {
+      const item = watchlist.find((w) => w.movie_id === movieId?.toString());
+      return item?.watched || false;
+    },
+    [watchlist],
+  );
 
   const watchlistCount = watchlist.length;
   const watchedCount = watchlist.filter((w) => w.watched).length;
