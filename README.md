@@ -70,6 +70,8 @@ Create a .env file in the root directory and add:
 
 VITE_TMDB_API_KEY=your_tmdb_api_key_here
 
+You can get a free API key from https://www.themoviedb.org/settings/api after creating an account.
+
 4. Run the app
 npm run dev
 
