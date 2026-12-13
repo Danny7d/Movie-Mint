@@ -72,6 +72,8 @@ VITE_TMDB_API_KEY=your_tmdb_api_key_here
 
 You can get a free API key from https://www.themoviedb.org/settings/api after creating an account.
 
+Note: Keep your API key private — never commit it or share it publicly.
+
 4. Run the app
 npm run dev
 
