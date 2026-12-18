@@ -95,7 +95,7 @@ Skeleton loaders for better loading states
 
 More advanced filtering (genres, ratings, years)
 
-Improved accessibility (ARIA labels, keyboard navigation)
+Improved accessibility (ARIA labels, keyboard navigation, focus management)
 
 Performance optimizations (lazy loading images, code splitting)
 
