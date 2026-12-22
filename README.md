@@ -72,6 +72,8 @@ VITE_TMDB_API_KEY=your_tmdb_api_key_here
 
 You can get a free API key from https://www.themoviedb.org/settings/api after creating an account.
 
+> Note: The free tier is sufficient for development and personal use. Be mindful of TMDB rate limits (roughly 40 requests per 10 seconds) when testing search or pagination features.
+
 4. Run the app
 npm run dev
 
